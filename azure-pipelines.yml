@@ -39,27 +39,52 @@ jobs:
         done
 
         echo "Changed services: $CHANGED_SERVICES"
-        echo "##vso[task.setvariable variable=CHANGED_SERVICES]$CHANGED_SERVICES"
+        echo "##vso[task.setvariable variable=CHANGED_SERVICES;isOutput=true]$CHANGED_SERVICES"
+      name: detectStep
       displayName: "Set changed services variable"
 
 # -------------------------------
-# Step 3: Build & Test using template
+# Job 2: Build & Test InventoryService
 # -------------------------------
-- ${{ if contains(variables['CHANGED_SERVICES'], 'InventoryService') }}:
-  - template: build-template.yml
-    parameters:
-      serviceName: 'InventoryService'
-      serviceType: 'node'
+- job: BuildInventory
+  displayName: "Build & Test InventoryService"
+  dependsOn: DetectChanges
+  condition: contains(dependencies.DetectChanges.outputs['detectStep.CHANGED_SERVICES'], 'InventoryService')
+  pool:
+    vmImage: 'ubuntu-latest'
+  steps:
+    - template: build-template.yml
+      parameters:
+        serviceName: 'InventoryService'
+        serviceType: 'node'
 
-- ${{ if contains(variables['CHANGED_SERVICES'], 'OrderService') }}:
-  - template: build-template.yml
-    parameters:
-      serviceName: 'OrderService'
-      serviceType: 'dotnet'
+# -------------------------------
+# Job 3: Build & Test OrderService
+# -------------------------------
+- job: BuildOrder
+  displayName: "Build & Test OrderService"
+  dependsOn: DetectChanges
+  condition: contains(dependencies.DetectChanges.outputs['detectStep.CHANGED_SERVICES'], 'OrderService')
+  pool:
+    vmImage: 'ubuntu-latest'
+  steps:
+    - template: build-template.yml
+      parameters:
+        serviceName: 'OrderService'
+        serviceType: 'dotnet'
 
-- ${{ if contains(variables['CHANGED_SERVICES'], 'NotificationService') }}:
-  - template: build-template.yml
-    parameters:
-      serviceName: 'NotificationService'
-      serviceType: 'python'
+# -------------------------------
+# Job 4: Build & Test NotificationService
+# -------------------------------
+- job: BuildNotification
+  displayName: "Build & Test NotificationService"
+  dependsOn: DetectChanges
+  condition: contains(dependencies.DetectChanges.outputs['detectStep.CHANGED_SERVICES'], 'NotificationService')
+  pool:
+    vmImage: 'ubuntu-latest'
+  steps:
+    - template: build-template.yml
+      parameters:
+        serviceName: 'NotificationService'
+        serviceType: 'python'
 
