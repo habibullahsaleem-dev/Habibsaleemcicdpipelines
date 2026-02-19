@@ -1,0 +1,37 @@
+parameters:
+  - name: serviceName
+    type: string
+  - name: serviceType
+    type: string  # node | dotnet | python
+
+jobs:
+- job: BuildAndTest
+  displayName: "Build & Test ${{ parameters.serviceName }}"
+  pool:
+    vmImage: 'ubuntu-latest'
+  steps:
+    - checkout: self
+    - script: |
+        echo "Building service: ${{ parameters.serviceName }} (Type: ${{ parameters.serviceType }})"
+        if [ "${{ parameters.serviceType }}" = "node" ]; then
+            cd ${{ parameters.serviceName }}
+            npm install
+            npm test
+        elif [ "${{ parameters.serviceType }}" = "dotnet" ]; then
+            cd ${{ parameters.serviceName }}
+            dotnet restore
+            dotnet build
+            dotnet test --collect:"XPlat Code Coverage"
+        elif [ "${{ parameters.serviceType }}" = "python" ]; then
+            cd ${{ parameters.serviceName }}
+            pip install -r requirements.txt
+            pytest --cov=. --junitxml=test-results.xml
+        fi
+      displayName: "Build & Test ${{ parameters.serviceName }}"
+
+    - task: PublishTestResults@2
+      inputs:
+        testResultsFiles: '**/test-results.xml'
+        testRunTitle: 'Test Results for ${{ parameters.serviceName }}'
+        failTaskOnFailedTests: true
+

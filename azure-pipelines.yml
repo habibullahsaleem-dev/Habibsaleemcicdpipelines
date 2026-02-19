@@ -14,13 +14,12 @@ pool:
   vmImage: 'ubuntu-latest'
 
 variables:
-  # This will be set dynamically with the changed services
   CHANGED_SERVICES: ''
 
+# -------------------------------
+# Job 1: Detect modified services
+# -------------------------------
 jobs:
-# -------------------------------
-# Job 1: Detect changed services
-# -------------------------------
 - job: DetectChanges
   displayName: "Detect modified services"
   steps:
@@ -44,48 +43,23 @@ jobs:
       displayName: "Set changed services variable"
 
 # -------------------------------
-# Job 2: Build InventoryService
+# Step 3: Build & Test using template
 # -------------------------------
-- job: BuildInventory
-  displayName: "Build InventoryService"
-  dependsOn: DetectChanges
-  condition: contains(variables['CHANGED_SERVICES'], 'InventoryService')
-  steps:
-    - script: |
-        echo "Building InventoryService..."
-        cd InventoryService
-        npm install
-        echo "InventoryService build complete"
-      displayName: "Build InventoryService"
+- ${{ if contains(variables['CHANGED_SERVICES'], 'InventoryService') }}:
+  - template: build-template.yml
+    parameters:
+      serviceName: 'InventoryService'
+      serviceType: 'node'
 
-# -------------------------------
-# Job 3: Build OrderService
-# -------------------------------
-- job: BuildOrder
-  displayName: "Build OrderService"
-  dependsOn: DetectChanges
-  condition: contains(variables['CHANGED_SERVICES'], 'OrderService')
-  steps:
-    - script: |
-        echo "Building OrderService..."
-        cd OrderService
-        dotnet restore
-        dotnet build
-        echo "OrderService build complete"
-      displayName: "Build OrderService"
+- ${{ if contains(variables['CHANGED_SERVICES'], 'OrderService') }}:
+  - template: build-template.yml
+    parameters:
+      serviceName: 'OrderService'
+      serviceType: 'dotnet'
 
-# -------------------------------
-# Job 4: Build NotificationService
-# -------------------------------
-- job: BuildNotification
-  displayName: "Build NotificationService"
-  dependsOn: DetectChanges
-  condition: contains(variables['CHANGED_SERVICES'], 'NotificationService')
-  steps:
-    - script: |
-        echo "Building NotificationService..."
-        cd NotificationService
-        pip install -r requirements.txt
-        echo "NotificationService build complete"
-      displayName: "Build NotificationService"
-   
+- ${{ if contains(variables['CHANGED_SERVICES'], 'NotificationService') }}:
+  - template: build-template.yml
+    parameters:
+      serviceName: 'NotificationService'
+      serviceType: 'python'
+
