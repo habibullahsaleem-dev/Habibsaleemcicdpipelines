@@ -2,13 +2,13 @@ trigger:
   branches:
     include:
       - dev
-      - main
+      - master
 
 pr:
   branches:
     include:
       - dev
-      - main
+      - master
 
 pool:
   vmImage: 'ubuntu-latest'
@@ -27,13 +27,13 @@ jobs:
     - checkout: self
     - script: |
         echo "Fetching main branch for comparison..."
-        git fetch origin main
+        git fetch origin master
 
         CHANGED_SERVICES=""
 
         for service in InventoryService OrderService NotificationService
         do
-          if git diff --name-only origin/main HEAD | grep -q "^$service/"; then
+          if git diff --name-only origin/master HEAD | grep -q "^$service/"; then
             echo "$service has changes"
             CHANGED_SERVICES="$CHANGED_SERVICES $service"
           fi
