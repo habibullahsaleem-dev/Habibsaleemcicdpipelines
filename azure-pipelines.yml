@@ -1,0 +1,91 @@
+trigger:
+  branches:
+    include:
+      - dev
+      - main
+
+pr:
+  branches:
+    include:
+      - dev
+      - main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  # This will be set dynamically with the changed services
+  CHANGED_SERVICES: ''
+
+jobs:
+# -------------------------------
+# Job 1: Detect changed services
+# -------------------------------
+- job: DetectChanges
+  displayName: "Detect modified services"
+  steps:
+    - checkout: self
+    - script: |
+        echo "Fetching main branch for comparison..."
+        git fetch origin main
+
+        CHANGED_SERVICES=""
+
+        for service in InventoryService OrderService NotificationService
+        do
+          if git diff --name-only origin/main HEAD | grep -q "^$service/"; then
+            echo "$service has changes"
+            CHANGED_SERVICES="$CHANGED_SERVICES $service"
+          fi
+        done
+
+        echo "Changed services: $CHANGED_SERVICES"
+        echo "##vso[task.setvariable variable=CHANGED_SERVICES]$CHANGED_SERVICES"
+      displayName: "Set changed services variable"
+
+# -------------------------------
+# Job 2: Build InventoryService
+# -------------------------------
+- job: BuildInventory
+  displayName: "Build InventoryService"
+  dependsOn: DetectChanges
+  condition: contains(variables['CHANGED_SERVICES'], 'InventoryService')
+  steps:
+    - script: |
+        echo "Building InventoryService..."
+        cd InventoryService
+        npm install
+        echo "InventoryService build complete"
+      displayName: "Build InventoryService"
+
+# -------------------------------
+# Job 3: Build OrderService
+# -------------------------------
+- job: BuildOrder
+  displayName: "Build OrderService"
+  dependsOn: DetectChanges
+  condition: contains(variables['CHANGED_SERVICES'], 'OrderService')
+  steps:
+    - script: |
+        echo "Building OrderService..."
+        cd OrderService
+        dotnet restore
+        dotnet build
+        echo "OrderService build complete"
+      displayName: "Build OrderService"
+
+# -------------------------------
+# Job 4: Build NotificationService
+# -------------------------------
+- job: BuildNotification
+  displayName: "Build NotificationService"
+  dependsOn: DetectChanges
+  condition: contains(variables['CHANGED_SERVICES'], 'NotificationService')
+  steps:
+    - script: |
+        echo "Building NotificationService..."
+        cd NotificationService
+        pip install -r requirements.txt
+        echo "NotificationService build complete"
+      displayName: "Build NotificationService"
+   
